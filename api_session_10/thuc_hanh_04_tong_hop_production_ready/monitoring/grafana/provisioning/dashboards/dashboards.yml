@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: "Orders Production Dashboards"
+    orgId: 1
+    folder: "Orders Production"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

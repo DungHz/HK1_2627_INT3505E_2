@@ -1,0 +1,31 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "rules/slo_alerts.yml"
+
+scrape_configs:
+  # RED metrics từ Flask Orders API (scrape nội bộ trên Docker internal network)
+  - job_name: "orders-api"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+        labels:
+          service: orders-api
+          env: prod
+
+  # USE metrics cho Ubuntu Host (CPU, RAM, Disk, Network)
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # USE metrics cho PostgreSQL (connections, locks, cache hit, deadlocks)
+  - job_name: "postgres-exporter"
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  # USE metrics cho Redis (memory, rejected connections, evicted keys)
+  - job_name: "redis-exporter"
+    static_configs:
+      - targets: ["redis-exporter:9121"]

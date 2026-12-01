@@ -1,0 +1,39 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: btvn3_red_alert_group
+    folder: "BTVN 03 - RED"
+    interval: 30s
+    rules:
+      - uid: btvn3-p95-latency-alert
+        title: "Flask API p95 Latency > 500ms"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus-btvn3
+            model:
+              expr: "histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket{job=\"flask-red-api\"}[1m])))"
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    params: [0.5]
+                    type: gt
+              refId: C
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "p95 latency vượt ngưỡng 0.5s"
+          description: "Độ trễ p95 của Flask API vượt quá 500ms trong hơn 1 phút."
+        labels:
+          severity: warning
+          team: backend

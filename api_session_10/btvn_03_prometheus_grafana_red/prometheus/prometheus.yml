@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - "rules/red_alerts.yml"
+
+scrape_configs:
+  - job_name: "flask-red-api"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["flask-api:8000"]
+        labels:
+          service: "flask-red-api"
+          env: "demo"

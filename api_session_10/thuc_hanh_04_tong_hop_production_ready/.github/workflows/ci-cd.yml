@@ -1,0 +1,78 @@
+name: orders-api-production-cicd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test-and-security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt flake8
+      - name: Lint code
+        run: flake8 app.py gunicorn.conf.py --max-line-length=120
+      - name: Static security scan (Bandit)
+        run: bandit -q -r app.py gunicorn.conf.py
+      - name: Unit, AuthZ & Security tests
+        run: pytest -v
+
+  build-and-publish:
+    needs: test-and-security-scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      image_digest: ${{ steps.push.outputs.image_digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: push
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          IMG="ghcr.io/${REPO_LOWER}/orders-api:${{ github.sha }}"
+          docker build --build-arg APP_VERSION="${{ github.sha }}" -t "$IMG" .
+          docker push "$IMG"
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMG")
+          echo "image_digest=${DIGEST:-$IMG}" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    needs: build-and-publish
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          script: |
+            /opt/orders-api/scripts/deploy.sh "${{ needs.build-and-publish.outputs.image_digest }}" "${{ github.sha }}"
+            /opt/orders-api/scripts/smoke_test.sh "https://${{ secrets.STAGING_DOMAIN }}"
+
+  promote-production:
+    needs: [build-and-publish, deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production # Cấu hình Required Reviewers trên GitHub để làm manual gate
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: |
+            /opt/orders-api/scripts/backup_db.sh
+            /opt/orders-api/scripts/deploy.sh "${{ needs.build-and-publish.outputs.image_digest }}" "${{ github.sha }}"
+            /opt/orders-api/scripts/smoke_test.sh "https://${{ secrets.PROD_DOMAIN }}"

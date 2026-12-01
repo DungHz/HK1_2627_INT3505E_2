@@ -1,0 +1,32 @@
+groups:
+  - name: flask-api-red-alerts
+    rules:
+      - alert: ApiP95High
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (
+              rate(flask_http_request_duration_seconds_bucket[5m])
+            )
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: flask-api
+        annotations:
+          summary: "Flask API p95 latency > 1s trong 5 phút"
+          description: "Độ trễ p95 hiện tại là {{ $value | humanizeDuration }}."
+
+      - alert: ApiErrorRateHigh
+        expr: |
+          (
+            sum(rate(flask_http_request_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(flask_http_request_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: flask-api
+        annotations:
+          summary: "Flask API 5xx error rate vượt ngưỡng 5%"
+          description: "Tỉ lệ lỗi 5xx đạt {{ $value | humanizePercentage }} trong 5 phút qua."

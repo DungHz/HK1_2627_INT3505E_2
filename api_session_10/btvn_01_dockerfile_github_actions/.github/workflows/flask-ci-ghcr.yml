@@ -1,0 +1,84 @@
+name: flask-ci-docker-sha
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    name: Lint & Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint with flake8
+        run: flake8 app.py tests --max-line-length=120
+
+      - name: Run unit tests
+        run: pytest -v
+
+  build-and-publish:
+    name: Build, Smoke-Test & Push Image (Git SHA tag)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute lowercase GHCR image tags from Git SHA
+        id: meta
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "img_sha=ghcr.io/${REPO_LOWER}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          echo "img_short=ghcr.io/${REPO_LOWER}:sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build immutable Docker image tagged by Git SHA
+        run: |
+          docker build \
+            --build-arg APP_VERSION="${{ github.sha }}" \
+            -t "${{ steps.meta.outputs.img_sha }}" \
+            -t "${{ steps.meta.outputs.img_short }}" \
+            .
+
+      - name: Smoke-test built container (/healthz & version match)
+        run: |
+          docker run -d --name smoke-api -p 8000:8000 "${{ steps.meta.outputs.img_sha }}"
+          trap 'docker rm -f smoke-api >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/healthz | grep -q "${{ github.sha }}"; then
+              echo "Smoke test PASSED: container serving SHA ${{ github.sha }}"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs smoke-api
+          exit 1
+
+      - name: Login to GitHub Container Registry (GHCR)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push SHA-tagged image & print immutable digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "${{ steps.meta.outputs.img_sha }}"
+          docker push "${{ steps.meta.outputs.img_short }}"
+          docker inspect --format='Immutable Digest: {{index .RepoDigests 0}}' "${{ steps.meta.outputs.img_sha }}"

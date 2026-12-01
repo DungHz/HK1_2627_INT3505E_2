@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: "BTVN3 RED Dashboards"
+    orgId: 1
+    folder: "BTVN 03 - RED"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

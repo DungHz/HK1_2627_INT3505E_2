@@ -1,0 +1,35 @@
+groups:
+  - name: btvn3-red-alerts
+    rules:
+      # Alert Rule #1 (chính): Độ trễ p95 vượt 0.5s duy trì 1 phút
+      - alert: ApiP95LatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(flask_http_request_duration_seconds_bucket{job="flask-red-api"}[1m])
+            )
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+          service: flask-red-api
+        annotations:
+          summary: "Flask API p95 latency > 500ms trong 1 phút"
+          description: "Độ trễ p95 hiện đạt {{ $value | printf \"%.3f\" }}s."
+
+      # Alert Rule #2 (bổ sung): Tỉ lệ lỗi 5xx vượt 5% trong 1 phút
+      - alert: Api5xxErrorRateHigh
+        expr: |
+          (
+            sum(rate(flask_http_request_total{job="flask-red-api", status=~"5.."}[1m]))
+            /
+            clamp_min(sum(rate(flask_http_request_total{job="flask-red-api"}[1m])), 1e-9)
+          ) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+          service: flask-red-api
+        annotations:
+          summary: "Flask API 5xx error rate vượt ngưỡng 5%"
+          description: "Tỉ lệ lỗi 5xx hiện đạt {{ $value | humanizePercentage }}."
