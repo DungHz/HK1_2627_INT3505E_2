@@ -1,0 +1,24 @@
+{
+  "id": "evt_01JDX9R4Z9Y8X7W6V5U4T3S2RP",
+  "type": "payment.refunded",
+  "api_version": "2026-01-01",
+  "occurred_at": "2026-12-02T09:05:00Z",
+  "livemode": true,
+  "data": {
+    "payment_id": "pay_9f8a7b6c5d4e",
+    "refund_id": "ref_778899aabbcc",
+    "order_id": "ord_20261202_0042",
+    "merchant_id": "mch_shop_vn_01",
+    "status": "refunded",
+    "previous_status": "paid",
+    "amount": 250000,
+    "refunded_amount": 250000,
+    "currency": "VND",
+    "reason": "customer_requested",
+    "refunded_at": "2026-12-02T09:04:59Z",
+    "metadata": {
+      "customer_ref": "cus_1089",
+      "channel": "web"
+    }
+  }
+}

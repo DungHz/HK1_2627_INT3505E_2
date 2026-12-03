@@ -1,0 +1,23 @@
+{
+  "id": "evt_01JDX9N8A1B2C3D4E5F6G7H8JK",
+  "type": "payment.failed",
+  "api_version": "2026-01-01",
+  "occurred_at": "2026-12-02T08:20:11Z",
+  "livemode": true,
+  "data": {
+    "payment_id": "pay_1a2b3c4d5e6f",
+    "order_id": "ord_20261202_0043",
+    "merchant_id": "mch_shop_vn_01",
+    "status": "failed",
+    "previous_status": "pending",
+    "amount": 180000,
+    "currency": "VND",
+    "failure_code": "insufficient_funds",
+    "failure_message": "Card has insufficient funds.",
+    "failed_at": "2026-12-02T08:20:10Z",
+    "metadata": {
+      "customer_ref": "cus_1095",
+      "channel": "mobile"
+    }
+  }
+}

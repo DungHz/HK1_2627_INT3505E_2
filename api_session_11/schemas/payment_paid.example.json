@@ -1,0 +1,26 @@
+{
+  "id": "evt_01JDX9K2M8P4Q7R5S6T8V0W1XY",
+  "type": "payment.paid",
+  "api_version": "2026-01-01",
+  "occurred_at": "2026-12-02T08:15:30Z",
+  "livemode": true,
+  "data": {
+    "payment_id": "pay_9f8a7b6c5d4e",
+    "order_id": "ord_20261202_0042",
+    "merchant_id": "mch_shop_vn_01",
+    "status": "paid",
+    "previous_status": "pending",
+    "amount": 250000,
+    "currency": "VND",
+    "payment_method": {
+      "type": "card",
+      "brand": "visa",
+      "last4": "4242"
+    },
+    "paid_at": "2026-12-02T08:15:29Z",
+    "metadata": {
+      "customer_ref": "cus_1089",
+      "channel": "web"
+    }
+  }
+}
